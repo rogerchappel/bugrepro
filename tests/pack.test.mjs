@@ -91,6 +91,19 @@ test('packs a valid bundle into a sibling non-empty tarball', async () => {
   assert.ok((await stat(out)).size > 0);
 });
 
+test('packs the same bundle concurrently to separate valid archives without temporary residue', async () => {
+  const parent = await mkdtemp(path.join(os.tmpdir(), 'bugrepro-pack-concurrent-'));
+  const dir = path.join(parent, 'bundle');
+  await mkdir(dir);
+  await writeBundle(dir);
+  await writeFile(path.join(dir, 'payload.bin'), randomBytes(64 * 1024));
+  const outputs = [path.join(parent, 'first.tar.gz'), path.join(parent, 'second.tar.gz')];
+
+  assert.deepEqual(await Promise.all(outputs.map((out) => packBundle(dir, out))), outputs);
+  for (const out of outputs) assert.ok((await stat(out)).size > 0);
+  assert.deepEqual((await readdir(parent)).filter((entry) => entry.includes('.tmp-')), []);
+});
+
 test('preserves an existing temporary archive on a name collision', async () => {
   const parent = await mkdtemp(path.join(os.tmpdir(), 'bugrepro-pack-collision-'));
   const dir = path.join(parent, 'bundle');
