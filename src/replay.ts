@@ -7,7 +7,7 @@ import type { ReproManifest } from './types.js';
 import { validateManifest } from './validate.js';
 
 const promptFreeCommands = new Set(['cat', 'grep']);
-const dangerousPattern = /\b(rm|curl|wget|ssh|scp|sudo|dd|mkfs|chmod|chown)\b|[;&|`$<>]/;
+const dangerousPattern = /\b(rm|curl|wget|ssh|scp|sudo|dd|mkfs|chmod|chown)\b|[;&|`$<>()[\]{}\\\n\r]/;
 
 export function commandNeedsConfirmation(command: string[]): boolean {
   const executable = path.basename(command[0] ?? '');

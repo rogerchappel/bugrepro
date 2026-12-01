@@ -11,6 +11,11 @@ test('flags dangerous replay commands', () => {
   assert.equal(commandNeedsConfirmation(['sh', '-c', 'touch /tmp/example']), true);
   assert.equal(commandNeedsConfirmation(['python', '-c', 'open("/tmp/example", "w")']), true);
   assert.equal(commandNeedsConfirmation(['python3', '-c', 'open("/tmp/example", "w")']), true);
+  for (const syntax of ['(touch example)', 'echo safe\ntouch example', '$(touch example)', '${HOME}']) {
+    assert.equal(commandNeedsConfirmation(['cat', syntax]), true, syntax);
+  }
+  assert.equal(commandNeedsConfirmation(['grep', 'needle', 'file.txt']), false);
+  assert.equal(commandNeedsConfirmation(['cat', 'file.txt']), false);
 });
 
 test('replays non-code-executing commands without confirmation', async () => {
