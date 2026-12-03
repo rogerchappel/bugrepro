@@ -2,6 +2,32 @@ import path from 'node:path';
 import { promises as fs } from 'node:fs';
 import { copyFilePreservingPath, listFiles, pathExists, safeRelativePath } from './fs-utils.js';
 
+const IGNORE_FILE = '.bugreproignore';
+
+async function readIgnoreRules(directory: string): Promise<string[]> {
+  try {
+    return (await fs.readFile(path.join(directory, IGNORE_FILE), 'utf8'))
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith('#'));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
+function matchesIgnoreRule(relativePath: string, rule: string): boolean {
+  const normalized = relativePath.split(path.sep).join('/');
+  const pattern = rule.replace(/\\/g, '/').replace(/^\//, '').replace(/\/$/, '');
+  const escaped = pattern.split('').map((character) => {
+    if (character === '*') return '[^/]*';
+    if (character === '?') return '[^/]';
+    return '.\\^$+{}()|[]'.includes(character) ? `\\${character}` : character;
+  }).join('');
+  const regex = new RegExp(`(^|/)${escaped}($|/)`);
+  return regex.test(normalized);
+}
+
 export async function expandFixtureInputs(cwd: string, inputs: string[]): Promise<string[]> {
   const files = new Set<string>();
   for (const input of inputs) {
@@ -11,7 +37,13 @@ export async function expandFixtureInputs(cwd: string, inputs: string[]): Promis
     }
     const stat = await fs.stat(resolved);
     if (stat.isDirectory()) {
-      for (const file of await listFiles(resolved)) files.add(file);
+      const ignoreRules = await readIgnoreRules(resolved);
+      const candidates = await listFiles(resolved);
+      for (const file of candidates) {
+        const relative = path.relative(resolved, file);
+        if (path.basename(file) === IGNORE_FILE || ignoreRules.some((rule) => matchesIgnoreRule(relative, rule))) continue;
+        files.add(file);
+      }
     } else if (stat.isFile()) {
       files.add(resolved);
     }
