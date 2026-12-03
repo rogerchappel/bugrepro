@@ -22,6 +22,26 @@ test('capture writes redacted manifest and fixture copy', async () => {
   assert.match(await readFile(path.join(out, 'fixtures/input.txt'), 'utf8'), /hello fixture/);
 });
 
+test('capture excludes fixture paths matched by a directory .bugreproignore file', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'bugrepro-ignore-'));
+  const fixtures = path.join(root, 'fixtures');
+  await mkdir(path.join(fixtures, 'large'), { recursive: true });
+  await writeFile(path.join(fixtures, '.bugreproignore'), '# large generated artifacts\nlarge/\n*.tmp\n');
+  await writeFile(path.join(fixtures, 'keep.txt'), 'keep');
+  await writeFile(path.join(fixtures, 'large', 'generated.bin'), 'omit');
+  await writeFile(path.join(fixtures, 'scratch.tmp'), 'omit');
+  const outputDir = path.join(root, 'bundle');
+
+  const manifest = await capture(defaultCaptureOptions([process.execPath, '-e', 'process.exit(1)'], {
+    cwd: root, outputDir, fixtures: ['fixtures']
+  }));
+
+  assert.deepEqual(manifest.fixtures.map(({ source }) => source), ['fixtures/keep.txt']);
+  assert.match(await readFile(path.join(outputDir, 'fixtures/fixtures/keep.txt'), 'utf8'), /keep/);
+  await assert.rejects(access(path.join(outputDir, 'fixtures/fixtures/large/generated.bin')));
+  await assert.rejects(access(path.join(outputDir, 'fixtures/fixtures/scratch.tmp')));
+});
+
 test('capture replaces an existing bundle without retaining stale fixtures', async () => {
   const out = await mkdtemp(path.join(os.tmpdir(), 'bugrepro-replace-'));
   await capture(defaultCaptureOptions(['node', 'fail.mjs'], {

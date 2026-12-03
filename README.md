@@ -93,13 +93,18 @@ for a short recording outline.
 - bounded stdout/stderr with redactions applied
 - Node/npm/git/platform facts
 - git branch/commit/dirty status when available
-- only fixture files you explicitly name
+- only fixture files you explicitly name; directory captures honor a `.bugreproignore` file at the selected directory root
 - `REPRO.md` for humans and `repro.json` for tools
 
 Every requested fixture must exist. Capture fails with the requested path before
 writing a bundle when evidence is missing. Files outside the capture working
 directory use their basename; if two requested sources would map to the same
 bundled path, capture fails and reports both sources instead of overwriting one.
+A `.bugreproignore` file in a selected fixture directory can list glob patterns
+(one per line; blank lines and `#` comments are ignored) to omit files and
+subdirectories. For example, `*.tmp` and `generated/` exclude temporary files
+and a generated directory. The ignore file itself is not copied; explicitly
+selected individual files are included as named.
 
 ## Safety
 
