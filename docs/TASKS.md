@@ -13,5 +13,5 @@
 
 ## Follow-ups
 - [ ] Add zip output when a cross-platform dependency policy is chosen.
-- [ ] Add ignore-file support for large fixture directories.
+- [x] Add ignore-file support for large fixture directories.
 - [ ] Add machine-readable redaction audit output.
