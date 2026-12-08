@@ -42,6 +42,22 @@ test('capture excludes fixture paths matched by a directory .bugreproignore file
   await assert.rejects(access(path.join(outputDir, 'fixtures/fixtures/scratch.tmp')));
 });
 
+test('capture excludes explicitly supplied files matched by .bugreproignore', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'bugrepro-ignore-explicit-'));
+  await writeFile(path.join(root, '.bugreproignore'), 'secret.txt\n');
+  await writeFile(path.join(root, 'secret.txt'), 'must not be bundled');
+  await writeFile(path.join(root, 'keep.txt'), 'keep');
+  const outputDir = path.join(root, 'bundle');
+
+  const manifest = await capture(defaultCaptureOptions([process.execPath, '-e', 'process.exit(1)'], {
+    cwd: root, outputDir, fixtures: ['secret.txt', 'keep.txt']
+  }));
+
+  assert.deepEqual(manifest.fixtures.map(({ source }) => source), ['keep.txt']);
+  await assert.rejects(access(path.join(outputDir, 'fixtures/secret.txt')));
+  assert.match(await readFile(path.join(outputDir, 'fixtures/keep.txt'), 'utf8'), /keep/);
+});
+
 test('capture replaces an existing bundle without retaining stale fixtures', async () => {
   const out = await mkdtemp(path.join(os.tmpdir(), 'bugrepro-replace-'));
   await capture(defaultCaptureOptions(['node', 'fail.mjs'], {

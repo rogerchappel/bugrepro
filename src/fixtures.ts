@@ -45,7 +45,12 @@ export async function expandFixtureInputs(cwd: string, inputs: string[]): Promis
         files.add(file);
       }
     } else if (stat.isFile()) {
-      files.add(resolved);
+      const directory = path.dirname(resolved);
+      const relative = path.relative(directory, resolved);
+      const ignoreRules = await readIgnoreRules(directory);
+      if (path.basename(resolved) !== IGNORE_FILE && !ignoreRules.some((rule) => matchesIgnoreRule(relative, rule))) {
+        files.add(resolved);
+      }
     }
   }
   const expanded = [...files].sort();
