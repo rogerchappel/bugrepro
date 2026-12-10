@@ -113,6 +113,11 @@ selected individual files are included as named.
 - Add custom `--redact name::pattern::replacement` rules for project-specific identifiers.
 - `bugrepro` does not upload bundles or containerize arbitrary systems.
 
+See the [Redaction Guide](docs/redaction.md) for default rules, custom patterns,
+and sharing checks. The [Replay Safety policy](docs/replay-safety.md) explains
+which commands require confirmation, when `--yes` is appropriate, and why
+replay is not sandboxed.
+
 ## Contributing
 
 Please keep changes small, tested, and local-first. Run:
