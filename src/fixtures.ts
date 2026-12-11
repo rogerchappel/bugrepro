@@ -39,9 +39,20 @@ export async function expandFixtureInputs(cwd: string, inputs: string[]): Promis
     if (stat.isDirectory()) {
       const ignoreRules = await readIgnoreRules(resolved);
       const candidates = await listFiles(resolved);
+      const nestedRules = new Map<string, string[]>();
+      for (const file of candidates) {
+        if (path.basename(file) === IGNORE_FILE) {
+          const directory = path.dirname(file);
+          if (directory !== resolved) nestedRules.set(directory, await readIgnoreRules(directory));
+        }
+      }
       for (const file of candidates) {
         const relative = path.relative(resolved, file);
-        if (path.basename(file) === IGNORE_FILE || ignoreRules.some((rule) => matchesIgnoreRule(relative, rule))) continue;
+        const excludedByNestedPolicy = [...nestedRules].some(([directory, rules]) =>
+          (file === directory || file.startsWith(`${directory}${path.sep}`)) &&
+          (file === directory || rules.some((rule) => matchesIgnoreRule(path.relative(directory, file), rule)))
+        );
+        if (path.basename(file) === IGNORE_FILE || ignoreRules.some((rule) => matchesIgnoreRule(relative, rule)) || excludedByNestedPolicy) continue;
         files.add(file);
       }
     } else if (stat.isFile()) {
