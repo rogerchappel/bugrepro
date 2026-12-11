@@ -23,9 +23,21 @@ for (const example of [
   requiredFiles.add(example);
 }
 
-if (packageJson.main) {
-  requiredFiles.add(packageJson.main.replace(/^\.\//, ""));
+function addTarget(target) {
+  if (typeof target === "string") {
+    requiredFiles.add(target.replace(/^\.\//, ""));
+  } else if (Array.isArray(target)) {
+    target.forEach(addTarget);
+  } else if (target && typeof target === "object") {
+    Object.values(target).forEach(addTarget);
+  }
 }
+
+if (packageJson.main) {
+  addTarget(packageJson.main);
+}
+
+addTarget(packageJson.exports);
 
 const binEntries =
   typeof packageJson.bin === "string"
