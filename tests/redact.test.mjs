@@ -17,6 +17,14 @@ test('redacts complete quoted and delimiter-containing secret values', () => {
   }
 });
 
+test('redacts unquoted secret values containing spaces without consuming following fields', () => {
+  const result = redactText('token: alpha beta mode=fast; next=visible');
+  assert.equal(result.text, 'token: [REDACTED:SECRET]; next=visible');
+  assert.equal(result.text.includes('alpha'), false);
+  assert.equal(result.text.includes('beta'), false);
+  assert.ok(result.applied.includes('generic-secret-assignment'));
+});
+
 test('applies custom redaction rules', () => {
   const rule = parseRule('host::internal\\.example\\.test::[host]');
   const result = redactText('see internal.example.test', [rule]);
