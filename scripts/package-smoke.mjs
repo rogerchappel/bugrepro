@@ -37,6 +37,10 @@ if (packageJson.main) {
   addTarget(packageJson.main);
 }
 
+if (packageJson.types) {
+  addTarget(packageJson.types);
+}
+
 addTarget(packageJson.exports);
 
 const binEntries =
