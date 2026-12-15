@@ -28,6 +28,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: npm run check
+        run: npm run check
       - name: npm run release:check
         run: npm run release:check
       - name: npm run release:config
