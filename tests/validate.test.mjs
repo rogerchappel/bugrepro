@@ -40,6 +40,11 @@ test('rejects malformed timestamps while accepting valid serialized timestamps',
   assert.doesNotThrow(() => validateManifest(validManifest));
 });
 
+test('rejects reversed command timestamps and accepts equal timestamps', () => {
+  assert.throws(() => validateManifest({ ...validManifest, command: { ...validManifest.command, startedAt: '2026-08-27T00:00:02.000Z', finishedAt: '2026-08-27T00:00:01.000Z' } }), /finishedAt must not precede startedAt/);
+  assert.doesNotThrow(() => validateManifest({ ...validManifest, command: { ...validManifest.command, finishedAt: validManifest.command.startedAt } }));
+});
+
 test('rejects malformed persisted command and environment fields', () => {
   for (const [field, value] of [['cwd', 1], ['exitCode', '0'], ['signal', 9], ['stdout', null], ['stderr', []], ['startedAt', 1], ['finishedAt', false], ['durationMs', -1]]) {
     assert.throws(() => validateManifest({ ...validManifest, command: { ...validManifest.command, [field]: value } }), new RegExp(`Manifest command\\.${field}`));
