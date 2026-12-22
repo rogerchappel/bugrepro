@@ -34,6 +34,11 @@ export function validateManifest(value: unknown): asserts value is ReproManifest
   requireString(command.stderr, 'Manifest command.stderr');
   requireTimestamp(command.startedAt, 'Manifest command.startedAt');
   requireTimestamp(command.finishedAt, 'Manifest command.finishedAt');
+  const startedAt = command.startedAt as string;
+  const finishedAt = command.finishedAt as string;
+  if (Date.parse(finishedAt) < Date.parse(startedAt)) {
+    throw new Error('Manifest command.finishedAt must not precede startedAt');
+  }
   if (typeof command.durationMs !== 'number' || !Number.isFinite(command.durationMs) || command.durationMs < 0) {
     throw new Error('Manifest command.durationMs must be a non-negative number');
   }
